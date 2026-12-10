@@ -19,3 +19,31 @@ resource "azurerm_monitor_diagnostic_setting" "kv_diag" {
     category = "AllMetrics"
   }
 }
+
+resource "azurerm_monitor_action_group" "sec_ops" {
+  name                = "ag-banking-sec-${var.environment}"
+  resource_group_name = azurerm_resource_group.net.name
+  short_name          = "agbanksec"
+
+  email_receiver {
+    name          = "secops-email"
+    email_address = var.alert_email
+  }
+}
+
+resource "azurerm_monitor_activity_log_alert" "kv_delete" {
+  name                = "alert-kv-delete-${var.environment}"
+  resource_group_name = azurerm_resource_group.net.name
+  location            = "global"
+  scopes              = [azurerm_resource_group.net.id]
+  description         = "Alerts when an Azure Key Vault is deleted in the networking resource group."
+
+  criteria {
+    category       = "Administrative"
+    operation_name = "Microsoft.KeyVault/vaults/delete"
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.sec_ops.id
+  }
+}
